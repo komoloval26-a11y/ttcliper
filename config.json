@@ -1,0 +1,124 @@
+{
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8080,
+    "http_threads": 8,
+    "open_browser": false
+  },
+  "paths": {
+    "output": "output",
+    "work": "work",
+    "cache": "cache",
+    "models": "models",
+    "assets": "assets",
+    "cover_templates": "assets/cover_templates",
+    "fonts": "assets/fonts",
+    "log_file": "output/logs/tiktokcliper.log",
+    "profile_file": "output/profile.json",
+    "clips_file": "output/clips.json"
+  },
+  "binaries": {
+    "yt_dlp": "yt-dlp",
+    "ffmpeg": "ffmpeg",
+    "ffprobe": "ffprobe",
+    "real_esrgan": "real-esrgan-ncnn-vulkan"
+  },
+  "downloader": {
+    "format": "bestvideo[height<=1080]+bestaudio/best[height<=1080]/best",
+    "write_subs": true,
+    "write_chat": false,
+    "cookies_file": "",
+    "cookies_from_browser": "",
+    "proxy": "",
+    "retries": 10,
+    "timeout_sec": 0,
+    "extra_args": []
+  },
+  "analyzer": {
+    "window_sec": 30.0,
+    "step_sec": 5.0,
+    "padding_sec": 5.0,
+    "min_score": 7.0,
+    "min_clip_sec": 8.0,
+    "max_clips": 30,
+    "llm_max_windows": 0,
+    "weight_audio": 0.25,
+    "weight_motion": 0.25,
+    "weight_llm": 0.5,
+    "motion_sample_fps": 5,
+    "motion_width": 320,
+    "motion_height": 180,
+    "audio_sample_rate": 16000
+  },
+  "llm": {
+    "enabled": true,
+    "provider": "ollama",
+    "base_url": "http://127.0.0.1:11434",
+    "model": "qwen2.5:7b",
+    "api_key": "",
+    "timeout_sec": 120,
+    "connect_timeout_sec": 5,
+    "batch_size": 8,
+    "temperature": 0.2,
+    "max_input_chars": 1800
+  },
+  "whisper": {
+    "enabled": true,
+    "model": "models/ggml-large-v3.bin",
+    "language": "auto",
+    "threads": 0,
+    "use_gpu": false,
+    "chunk_sec": 900,
+    "overlap_sec": 5,
+    "translate_unknown_to_english": true
+  },
+  "clipper": {
+    "reencode_fallback": true,
+    "preset": "veryfast",
+    "crf": 20
+  },
+  "compositor": {
+    "width": 1080,
+    "height": 1920,
+    "webcam_height": 640,
+    "game_height": 1280,
+    "layout": "auto",
+    "webcam_position": "bottom",
+    "fps": 30,
+    "webcam_bbox": null,
+    "webcam_path": "",
+    "blur_background": true
+  },
+  "subtitles": {
+    "enabled": true,
+    "font_name": "Montserrat",
+    "font_file": "assets/fonts/Montserrat-Bold.ttf",
+    "font_size": 18,
+    "margin_v": 90,
+    "max_chars": 34,
+    "outline": 2,
+    "shadow": 1,
+    "primary_colour": "&H00FFFFFF",
+    "outline_colour": "&H00000000",
+    "back_colour": "&H80000000"
+  },
+  "cover": {
+    "enabled": true,
+    "width": 1080,
+    "height": 1440,
+    "template_path": "assets/cover_templates/template_01.png",
+    "font_file": "assets/fonts/Montserrat-Bold.ttf",
+    "font_name": "Montserrat"
+  },
+  "enhance": {
+    "enabled": true,
+    "real_esrgan": true,
+    "filter_chain": "hqdn3d=4:3:6:4.5,unsharp=5:5:1.2:5:5:0.0,eq=contrast=1.05:saturation=1.1",
+    "upscale_factor": 2
+  },
+  "profile": {
+    "name": "TikTok Clipper",
+    "tiktok_nick": "@tiktokcliper",
+    "avatar": ""
+  }
+}

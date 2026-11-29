@@ -1,0 +1,1234 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TiktokCliper — вертикальные клипы из стримов</title>
+<style>
+  :root{
+    --bg:#08080c;
+    --bg-soft:#0d0d14;
+    --panel:#12121b;
+    --panel-2:#171722;
+    --panel-3:#1d1d2a;
+    --text:#f5f5f7;
+    --muted:#9b9bad;
+    --muted-2:#6f6f80;
+    --cyan:#25f4ee;
+    --pink:#fe2c55;
+    --yellow:#ffe14d;
+    --green:#37e39b;
+    --red:#ff5c72;
+    --border:rgba(255,255,255,.08);
+    --border-strong:rgba(255,255,255,.14);
+    --radius:20px;
+    --shadow:0 24px 80px rgba(0,0,0,.45);
+    --font:"Inter","Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:var(--font);
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  }
+  .bg{
+    position:fixed;inset:0;z-index:-2;pointer-events:none;
+    background:
+      radial-gradient(900px 600px at 12% -10%,rgba(37,244,238,.12),transparent 62%),
+      radial-gradient(800px 620px at 92% 0%,rgba(254,44,85,.13),transparent 60%),
+      radial-gradient(700px 700px at 50% 105%,rgba(120,70,255,.10),transparent 65%),
+      linear-gradient(180deg,#08080c 0%,#0a0a11 55%,#08080c 100%);
+  }
+  .bg::after{
+    content:"";position:absolute;inset:0;opacity:.18;
+    background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+    background-size:64px 64px;
+    mask-image:radial-gradient(circle at 50% 0%,black,transparent 78%);
+  }
+  a{color:inherit;text-decoration:none}
+  button,input,select,textarea{font:inherit}
+  button{cursor:pointer}
+  .hidden{display:none!important}
+  .wrap{width:min(1240px,calc(100% - 40px));margin:0 auto}
+
+  /* Header */
+  header{
+    position:sticky;top:0;z-index:40;border-bottom:1px solid transparent;
+    backdrop-filter:blur(18px);background:rgba(8,8,12,.72);
+    transition:border-color .2s ease,background .2s ease;
+  }
+  header.scrolled{border-color:var(--border);background:rgba(8,8,12,.9)}
+  .header-inner{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 0}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .logo{
+    width:42px;height:42px;border-radius:14px;display:grid;place-items:center;flex:none;
+    background:linear-gradient(135deg,var(--cyan),#6a5cff 48%,var(--pink));
+    box-shadow:0 8px 26px rgba(37,244,238,.22),0 8px 30px rgba(254,44,85,.18);
+  }
+  .logo svg{width:23px;height:23px;fill:#06060a}
+  .brand-name{font-weight:800;letter-spacing:-.03em;font-size:19px;line-height:1}
+  .brand-name span{background:linear-gradient(90deg,var(--cyan),#fff 48%,var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .brand-sub{font-size:11px;color:var(--muted-2);margin-top:4px;letter-spacing:.08em;text-transform:uppercase}
+  .header-right{display:flex;align-items:center;gap:10px;min-width:0}
+  .pill{
+    display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;
+    border:1px solid var(--border);background:rgba(255,255,255,.035);color:var(--muted);
+    font-size:12.5px;font-weight:600;white-space:nowrap;
+  }
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted-2);box-shadow:0 0 0 4px rgba(255,255,255,.04)}
+  .dot.ok{background:var(--green);box-shadow:0 0 0 4px rgba(55,227,155,.12)}
+  .dot.warn{background:var(--yellow);box-shadow:0 0 0 4px rgba(255,225,77,.12)}
+  .dot.bad{background:var(--red);box-shadow:0 0 0 4px rgba(255,92,114,.12)}
+  .dot.live{background:var(--cyan);box-shadow:0 0 0 4px rgba(37,244,238,.12);animation:pulse 1.4s ease infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .avatar-btn{
+    width:40px;height:40px;border-radius:50%;padding:0;border:1px solid var(--border-strong);
+    background:var(--panel-2);overflow:hidden;flex:none;transition:transform .15s ease;
+  }
+  .avatar-btn:hover{transform:scale(1.05)}
+  .avatar-btn img{width:100%;height:100%;object-fit:cover;display:block}
+
+  /* Hero */
+  main{padding:44px 0 80px}
+  .hero{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center;margin-bottom:34px}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;
+    border:1px solid rgba(37,244,238,.25);background:rgba(37,244,238,.07);color:var(--cyan);
+    font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:18px;
+  }
+  h1{font-size:clamp(36px,5.2vw,64px);line-height:1.02;letter-spacing:-.055em;margin:0 0 18px;font-weight:850}
+  h1 .grad{background:linear-gradient(100deg,var(--cyan) 0%,#a99bff 42%,var(--pink) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lede{color:var(--muted);font-size:16.5px;line-height:1.6;max-width:560px;margin:0 0 24px}
+  .feature-row{display:flex;flex-wrap:wrap;gap:9px}
+  .feature{
+    display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border-radius:10px;
+    background:rgba(255,255,255,.035);border:1px solid var(--border);color:#c9c9d6;font-size:12.5px;
+  }
+  .feature b{color:var(--text);font-weight:700}
+  .feature .tick{color:var(--cyan);font-weight:900}
+
+  .url-card{
+    position:relative;padding:26px;border-radius:26px;border:1px solid var(--border-strong);
+    background:linear-gradient(160deg,rgba(29,29,42,.92),rgba(14,14,21,.96));
+    box-shadow:var(--shadow);overflow:hidden;
+  }
+  .url-card::before{
+    content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;
+    background:linear-gradient(135deg,rgba(37,244,238,.5),transparent 35%,transparent 65%,rgba(254,44,85,.45));
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;opacity:.7;
+  }
+  .url-card h2{margin:0 0 6px;font-size:19px;letter-spacing:-.02em}
+  .url-card p{margin:0 0 18px;color:var(--muted);font-size:13.5px;line-height:1.5}
+  .input-shell{
+    display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border-radius:15px;
+    background:#0a0a10;border:1px solid var(--border-strong);transition:border-color .15s,box-shadow .15s;
+  }
+  .input-shell:focus-within{border-color:rgba(37,244,238,.55);box-shadow:0 0 0 4px rgba(37,244,238,.09)}
+  .input-shell svg{width:19px;height:19px;fill:var(--muted-2);flex:none}
+  #urlInput{
+    flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);
+    font-size:14.5px;padding:10px 0;
+  }
+  #urlInput::placeholder{color:#5e5e70}
+  .icon-btn{
+    border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--muted);
+    border-radius:10px;padding:8px 10px;font-size:12px;font-weight:700;transition:.15s;
+  }
+  .icon-btn:hover{color:var(--text);background:rgba(255,255,255,.08)}
+  .actions{display:flex;gap:10px;margin-top:14px}
+  .btn{
+    border:0;border-radius:13px;padding:13px 18px;font-weight:800;font-size:14px;letter-spacing:-.01em;
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;transition:transform .15s,filter .15s,opacity .15s;
+  }
+  .btn:hover{transform:translateY(-1px);filter:brightness(1.08)}
+  .btn:active{transform:translateY(0)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none}
+  .btn-primary{
+    flex:1;color:#06060a;
+    background:linear-gradient(100deg,var(--cyan),#7af8f4 48%,#ffd9e2 100%);
+    box-shadow:0 12px 30px rgba(37,244,238,.18);
+  }
+  .btn-danger{
+    background:rgba(254,44,85,.12);color:#ff8ea3;border:1px solid rgba(254,44,85,.32);
+  }
+  .btn-ghost{background:rgba(255,255,255,.05);color:var(--text);border:1px solid var(--border)}
+  .btn-sm{padding:9px 12px;border-radius:10px;font-size:12.5px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .chip{
+    border:1px solid var(--border);background:rgba(255,255,255,.03);color:var(--muted);
+    border-radius:999px;padding:6px 10px;font-size:11.5px;font-weight:700;transition:.15s;
+  }
+  .chip:hover{color:var(--text);border-color:rgba(37,244,238,.35);background:rgba(37,244,238,.07)}
+  .secure-note{display:flex;align-items:center;gap:7px;margin-top:14px;color:var(--muted-2);font-size:11.5px}
+  .secure-note svg{width:13px;height:13px;fill:currentColor}
+
+  /* Progress */
+  .progress-card{
+    border:1px solid var(--border-strong);border-radius:22px;padding:22px 24px;margin:0 0 24px;
+    background:linear-gradient(150deg,rgba(23,23,34,.96),rgba(13,13,20,.96));
+    box-shadow:var(--shadow);
+  }
+  .progress-top{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:14px}
+  .progress-stage{display:flex;align-items:center;gap:12px;min-width:0}
+  .spinner{
+    width:38px;height:38px;border-radius:12px;flex:none;display:grid;place-items:center;
+    background:rgba(37,244,238,.09);border:1px solid rgba(37,244,238,.22);
+  }
+  .spinner svg{width:18px;height:18px;fill:var(--cyan);animation:spin 2.4s linear infinite}
+  .spinner.done{background:rgba(55,227,155,.09);border-color:rgba(55,227,155,.25)}
+  .spinner.done svg{animation:none;fill:var(--green)}
+  .spinner.error{background:rgba(255,92,114,.09);border-color:rgba(255,92,114,.25)}
+  .spinner.error svg{animation:none;fill:var(--red)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .progress-stage h3{margin:0;font-size:15.5px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .progress-stage p{margin:3px 0 0;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .progress-percent{font-size:28px;font-weight:850;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .progress-percent small{font-size:13px;color:var(--muted);font-weight:700}
+  .bar{height:10px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden;position:relative}
+  .bar-fill{
+    height:100%;width:0%;border-radius:inherit;transition:width .5s ease;
+    background:linear-gradient(90deg,var(--cyan),#8d7bff 55%,var(--pink));
+    box-shadow:0 0 18px rgba(37,244,238,.35);
+  }
+  .bar-fill.indeterminate{width:35%!important;animation:indeterminate 1.6s ease-in-out infinite}
+  @keyframes indeterminate{0%{transform:translateX(-120%)}100%{transform:translateX(380%)}}
+  .progress-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;color:var(--muted);font-size:12px}
+  .progress-meta .left{display:flex;flex-wrap:wrap;gap:14px}
+  .progress-meta b{color:#d8d8e4;font-weight:700}
+  .warnings{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:rgba(255,225,77,.06);border:1px solid rgba(255,225,77,.18);color:#e7d98e;font-size:12.5px;line-height:1.55}
+  .warnings ul{margin:0;padding-left:18px}
+  .warnings li+li{margin-top:4px}
+
+  /* Stats */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 30px}
+  .stat{
+    border:1px solid var(--border);border-radius:16px;padding:16px 18px;
+    background:linear-gradient(160deg,rgba(23,23,34,.8),rgba(14,14,21,.8));
+  }
+  .stat-label{color:var(--muted-2);font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+  .stat-value{font-size:25px;font-weight:850;letter-spacing:-.04em;margin-top:5px;font-variant-numeric:tabular-nums}
+  .stat-value small{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:0}
+  .stat-sub{color:var(--muted-2);font-size:11px;margin-top:3px}
+
+  /* Tabs */
+  .tabs{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--border);margin-bottom:24px;overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{
+    position:relative;border:0;background:transparent;color:var(--muted);padding:12px 16px 14px;
+    font-weight:750;font-size:13.5px;white-space:nowrap;transition:color .15s;
+  }
+  .tab:hover{color:var(--text)}
+  .tab.active{color:var(--text)}
+  .tab.active::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--cyan),var(--pink))}
+  .tab .count{
+    display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:7px;
+    border-radius:999px;background:rgba(255,255,255,.08);color:#d7d7e2;font-size:10.5px;font-weight:800;
+  }
+
+  /* Toolbar + gallery */
+  .toolbar{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap}
+  .toolbar-left{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .search-shell{display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:11px;border:1px solid var(--border);background:rgba(255,255,255,.03)}
+  .search-shell svg{width:15px;height:15px;fill:var(--muted-2)}
+  .search-shell input{border:0;outline:0;background:transparent;color:var(--text);font-size:12.5px;width:180px}
+  .search-shell input::placeholder{color:#5d5d6e}
+  select{
+    border:1px solid var(--border);background:var(--panel);color:var(--muted);border-radius:10px;
+    padding:9px 11px;font-size:12.5px;outline:0;
+  }
+  select:focus{border-color:rgba(37,244,238,.45)}
+  .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:16px}
+  .clip-card{
+    border:1px solid var(--border);border-radius:18px;overflow:hidden;background:linear-gradient(170deg,var(--panel-2),#101018);
+    transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+  }
+  .clip-card:hover{transform:translateY(-3px);border-color:var(--border-strong);box-shadow:0 20px 46px rgba(0,0,0,.42)}
+  .clip-cover{
+    position:relative;aspect-ratio:3/4;background:linear-gradient(145deg,#2a1b33,#14141f 55%,#25141d);
+    background-size:cover;background-position:center;overflow:hidden;
+  }
+  .clip-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05),transparent 40%,rgba(0,0,0,.55))}
+  .score-badge{
+    position:absolute;top:10px;right:10px;z-index:2;padding:6px 9px;border-radius:9px;
+    background:rgba(8,8,12,.78);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(8px);
+    font-size:12px;font-weight:850;letter-spacing:-.02em;color:#fff;
+  }
+  .score-badge.high{color:#07110d;background:linear-gradient(100deg,var(--cyan),#9af8b9);border-color:transparent}
+  .score-badge.mid{color:#171204;background:linear-gradient(100deg,var(--yellow),#ffb84d);border-color:transparent}
+  .dur-badge{
+    position:absolute;left:10px;bottom:10px;z-index:2;padding:5px 8px;border-radius:8px;
+    background:rgba(8,8,12,.76);border:1px solid rgba(255,255,255,.14);font-size:10.5px;font-weight:750;color:#e8e8f0;
+  }
+  .play-btn{
+    position:absolute;inset:0;z-index:1;border:0;background:transparent;display:grid;place-items:center;
+    opacity:0;transition:opacity .18s ease;
+  }
+  .clip-cover:hover .play-btn{opacity:1}
+  .play-btn span{
+    width:54px;height:54px;border-radius:50%;display:grid;place-items:center;
+    background:rgba(8,8,12,.72);border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(8px);
+    box-shadow:0 12px 30px rgba(0,0,0,.4);
+  }
+  .play-btn svg{width:19px;height:19px;fill:#fff;margin-left:3px}
+  .clip-body{padding:13px 14px 14px}
+  .clip-title{font-size:14px;font-weight:800;letter-spacing:-.015em;line-height:1.3;margin:0 0 5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .clip-reason{color:var(--muted);font-size:11.5px;line-height:1.45;margin:0 0 9px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:16px}
+  .clip-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted-2);font-size:10.5px;font-weight:650;margin-bottom:11px}
+  .clip-meta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .clip-actions{display:flex;gap:6px}
+  .clip-actions .act{
+    flex:1;border:1px solid var(--border);background:rgba(255,255,255,.035);color:#d6d6e2;
+    border-radius:9px;padding:8px 6px;font-size:11px;font-weight:750;text-align:center;transition:.15s;
+  }
+  .clip-actions .act:hover{background:rgba(255,255,255,.08);color:#fff}
+  .clip-actions .act.primary{background:rgba(37,244,238,.10);border-color:rgba(37,244,238,.24);color:var(--cyan)}
+  .clip-actions .act.danger:hover{background:rgba(254,44,85,.14);border-color:rgba(254,44,85,.3);color:#ff8ea3}
+  .empty{
+    grid-column:1/-1;border:1px dashed var(--border-strong);border-radius:20px;padding:58px 24px;text-align:center;
+    background:rgba(255,255,255,.015);
+  }
+  .empty-icon{width:58px;height:58px;border-radius:18px;margin:0 auto 16px;display:grid;place-items:center;background:rgba(37,244,238,.07);border:1px solid rgba(37,244,238,.18)}
+  .empty-icon svg{width:26px;height:26px;fill:var(--cyan)}
+  .empty h3{margin:0 0 6px;font-size:16px}
+  .empty p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+
+  /* Panels */
+  .panel{border:1px solid var(--border);border-radius:20px;background:linear-gradient(160deg,rgba(23,23,34,.86),rgba(14,14,21,.9));padding:24px}
+  .panel h3{margin:0 0 6px;font-size:17px;letter-spacing:-.02em}
+  .panel .sub{margin:0 0 20px;color:var(--muted);font-size:12.5px;line-height:1.5}
+  .profile-grid{display:grid;grid-template-columns:180px 1fr;gap:28px;align-items:start}
+  .profile-avatar{width:180px;height:180px;border-radius:26px;overflow:hidden;border:1px solid var(--border-strong);background:var(--panel-3)}
+  .profile-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+  .field{margin-bottom:14px}
+  .field label{display:block;color:var(--muted);font-size:11.5px;font-weight:750;letter-spacing:.04em;margin-bottom:6px}
+  .field input{
+    width:100%;border:1px solid var(--border-strong);border-radius:11px;background:#0a0a10;
+    color:var(--text);padding:11px 12px;font-size:13.5px;outline:0;transition:.15s;
+  }
+  .field input:focus{border-color:rgba(37,244,238,.5);box-shadow:0 0 0 4px rgba(37,244,238,.08)}
+  .field .hint{color:var(--muted-2);font-size:11px;margin-top:5px}
+  .form-actions{display:flex;gap:9px;margin-top:18px}
+
+  .health-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-bottom:22px}
+  .health-item{display:flex;align-items:flex-start;gap:10px;padding:13px 14px;border-radius:13px;border:1px solid var(--border);background:rgba(255,255,255,.025)}
+  .health-item .dot{margin-top:5px;flex:none}
+  .health-item b{display:block;font-size:12.5px;margin-bottom:2px}
+  .health-item span{display:block;color:var(--muted);font-size:11px;line-height:1.4;word-break:break-word}
+  .config-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:9px;margin-bottom:22px}
+  .config-item{padding:11px 13px;border-radius:11px;border:1px solid var(--border);background:rgba(255,255,255,.02)}
+  .config-item span{display:block;color:var(--muted-2);font-size:10px;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
+  .config-item b{display:block;font-size:12.5px;margin-top:4px;font-weight:700}
+  .log-box{
+    margin:0;padding:15px;border-radius:13px;border:1px solid var(--border);background:#08080d;
+    color:#b9b9c9;font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+    font-size:11px;line-height:1.6;height:340px;overflow:auto;white-space:pre-wrap;word-break:break-word;
+  }
+  .panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:18px}
+  .panel-head h3{margin:0}
+  .panel-head .sub{margin:4px 0 0}
+
+  /* Modal */
+  .modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:24px;background:rgba(3,3,7,.82);backdrop-filter:blur(10px)}
+  .modal-card{width:min(920px,100%);max-height:92vh;overflow:auto;border:1px solid var(--border-strong);border-radius:22px;background:linear-gradient(170deg,var(--panel-2),#0c0c13);box-shadow:0 30px 100px rgba(0,0,0,.65)}
+  .modal-video{background:#000;aspect-ratio:9/16;max-height:70vh;display:grid;place-items:center}
+  .modal-video video{width:100%;height:100%;object-fit:contain;display:block}
+  .modal-body{padding:18px 20px 20px}
+  .modal-body h3{margin:0 0 5px;font-size:17px}
+  .modal-body p{margin:0;color:var(--muted);font-size:12.5px}
+  .modal-close{position:absolute;top:18px;right:18px;z-index:2;width:38px;height:38px;border-radius:50%;border:1px solid var(--border-strong);background:rgba(8,8,12,.7);color:#fff;font-size:19px;line-height:1;display:grid;place-items:center}
+  .modal-wrap{position:relative;width:min(920px,100%)}
+
+  /* Toasts */
+  #toasts{position:fixed;right:20px;bottom:20px;z-index:100;display:flex;flex-direction:column;gap:8px;max-width:min(380px,calc(100vw - 40px))}
+  .toast{
+    display:flex;align-items:flex-start;gap:10px;padding:13px 14px;border-radius:13px;
+    border:1px solid var(--border-strong);background:rgba(23,23,34,.96);box-shadow:0 18px 50px rgba(0,0,0,.5);
+    font-size:12.5px;line-height:1.45;animation:toastIn .25s ease;
+  }
+  .toast .t-dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);margin-top:5px;flex:none}
+  .toast.ok .t-dot{background:var(--green)}
+  .toast.error .t-dot{background:var(--red)}
+  .toast.warn .t-dot{background:var(--yellow)}
+  @keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  footer{border-top:1px solid var(--border);padding:22px 0 30px;color:var(--muted-2);font-size:11.5px}
+  .footer-inner{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+
+  @media (max-width:900px){
+    .hero{grid-template-columns:1fr;gap:26px}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .profile-grid{grid-template-columns:1fr}
+    .profile-avatar{width:140px;height:140px}
+    h1{font-size:clamp(34px,9vw,52px)}
+  }
+  @media (max-width:560px){
+    .wrap{width:calc(100% - 24px)}
+    main{padding-top:26px}
+    .header-inner{padding:12px 0}
+    .brand-sub{display:none}
+    .header-right .pill{display:none}
+    .url-card{padding:20px}
+    .stats{gap:8px}
+    .stat{padding:13px 14px}
+    .stat-value{font-size:21px}
+    .progress-card{padding:18px}
+    .progress-percent{font-size:23px}
+    .toolbar{align-items:stretch}
+    .search-shell input{width:100%}
+    .gallery{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+  }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<header id="header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/" aria-label="TiktokCliper">
+      <span class="logo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.1 3c.4 2.6 1.9 4.2 4.5 4.5v3c-1.7 0-3.2-.5-4.5-1.4v6.2c0 4-2.9 6.7-6.5 6.7S3.1 19.3 3.1 15.7c0-3.6 3-6.5 6.6-6.5.4 0 .8 0 1.2.1v3.2c-.4-.1-.8-.2-1.2-.2-1.9 0-3.4 1.5-3.4 3.4s1.5 3.4 3.4 3.4 3.4-1.5 3.4-3.4V3h3z"/></svg>
+      </span>
+      <span>
+        <div class="brand-name">TikTok<span>Cliper</span></div>
+        <div class="brand-sub">stream → vertical clip</div>
+      </span>
+    </a>
+    <div class="header-right">
+      <span class="pill" id="statusPill"><span class="dot" id="statusDot"></span><span id="statusText">Проверка…</span></span>
+      <button class="avatar-btn" id="avatarBtn" title="Профиль" aria-label="Профиль">
+        <img id="headerAvatar" alt="Аватар" src="/api/profile/avatar">
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="hero">
+      <div>
+        <span class="eyebrow"><span class="dot ok" style="width:6px;height:6px"></span> highlight engine</span>
+        <h1>Из стрима —<br><span class="grad">в вирусный клип</span></h1>
+        <p class="lede">Вставьте ссылку на Twitch VOD или YouTube-видео. Сервис скачает запись, найдёт яркие моменты по звуку, движению и смыслу, соберёт вертикальные 9:16 клипы с субтитрами и обложками.</p>
+        <div class="feature-row">
+          <span class="feature"><span class="tick">✓</span> <b>Whisper</b> RU/EN</span>
+          <span class="feature"><span class="tick">✓</span> <b>LLM</b> оценка моментов</span>
+          <span class="feature"><span class="tick">✓</span> <b>9:16</b> 1080×1920</span>
+          <span class="feature"><span class="tick">✓</span> <b>3:4</b> обложки</span>
+        </div>
+      </div>
+
+      <div class="url-card">
+        <h2>Новый клип</h2>
+        <p>Поддерживаются Twitch VOD, клипы Twitch, YouTube и youtu.be. Для канала Twitch берётся последний архив.</p>
+        <div class="input-shell">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 13.4a1 1 0 0 1 0-1.4l4.2-4.2a3 3 0 1 1 4.2 4.2l-1.6 1.6a1 1 0 0 1-1.4-1.4l1.6-1.6a1 1 0 1 0-1.4-1.4l-4.2 4.2a1 1 0 0 1-1.4 0Zm2.8-2.8a1 1 0 0 1 0 1.4l-4.2 4.2a1 1 0 1 1-1.4-1.4l4.2-4.2a1 1 0 0 1 1.4 0Zm-6.2 7.6a3 3 0 0 1-4.2-4.2l1.6-1.6a1 1 0 0 1 1.4 1.4l-1.6 1.6a1 1 0 1 0 1.4 1.4l1.6-1.6a1 1 0 0 1 1.4 1.4l-1.6 1.6Z"/></svg>
+          <input id="urlInput" type="url" spellcheck="false" autocomplete="off" placeholder="https://www.twitch.tv/videos/… или https://youtu.be/…">
+          <button class="icon-btn" id="pasteBtn" title="Вставить из буфера">Вставить</button>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" id="startBtn">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>
+            <span id="startLabel">Создать клипы</span>
+          </button>
+          <button class="btn btn-danger hidden" id="cancelBtn">Отменить</button>
+        </div>
+        <div class="chips">
+          <button class="chip" data-example="https://www.twitch.tv/videos/1234567890">Twitch VOD</button>
+          <button class="chip" data-example="https://youtu.be/dQw4w9WgXcQ">YouTube</button>
+          <button class="chip" data-example="https://www.twitch.tv/xqc">Канал Twitch</button>
+        </div>
+        <div class="secure-note">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm0 5a2.5 2.5 0 0 1 2.5 2.5V11h.5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1h.5V9.5A2.5 2.5 0 0 1 12 7Zm0 1.5a1 1 0 0 0-1 1V11h2V9.5a1 1 0 0 0-1-1Z"/></svg>
+          Локальный сервер. Ссылки и файлы не отправляются в облако.
+        </div>
+      </div>
+    </section>
+
+    <section class="progress-card hidden" id="progressCard">
+      <div class="progress-top">
+        <div class="progress-stage">
+          <span class="spinner" id="progressIcon">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10h-3a7 7 0 1 1-7-7V2Z"/></svg>
+          </span>
+          <div style="min-width:0">
+            <h3 id="progressStage">Подготовка</h3>
+            <p id="progressMessage">Проверка окружения</p>
+          </div>
+        </div>
+        <div class="progress-percent"><span id="progressPercent">0</span><small>%</small></div>
+      </div>
+      <div class="bar"><div class="bar-fill" id="progressBar"></div></div>
+      <div class="progress-meta">
+        <div class="left">
+          <span>Прошло: <b id="progressElapsed">00:00</b></span>
+          <span id="progressClipsWrap">Клипов: <b id="progressClips">—</b></span>
+          <span id="progressStatusWrap">Статус: <b id="progressStatus">—</b></span>
+        </div>
+        <button class="btn btn-danger btn-sm hidden" id="progressCancel">Отменить</button>
+      </div>
+      <div class="warnings hidden" id="progressWarnings"></div>
+    </section>
+
+    <section class="stats">
+      <div class="stat">
+        <div class="stat-label">Клипов</div>
+        <div class="stat-value" id="statClips">0</div>
+        <div class="stat-sub">в библиотеке</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Средний балл</div>
+        <div class="stat-value" id="statAvg">—</div>
+        <div class="stat-sub">по всем клипам</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Лучший момент</div>
+        <div class="stat-value" id="statBest">—</div>
+        <div class="stat-sub" id="statBestSub">пока нет клипов</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Занято</div>
+        <div class="stat-value" id="statSize">0 <small>Б</small></div>
+        <div class="stat-sub">видео и обложки</div>
+      </div>
+    </section>
+
+    <nav class="tabs" aria-label="Разделы">
+      <button class="tab active" data-tab="clips">Клипы <span class="count" id="clipTabCount">0</span></button>
+      <button class="tab" data-tab="profile">Профиль</button>
+      <button class="tab" data-tab="system">Система</button>
+    </nav>
+
+    <section id="tab-clips">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div class="search-shell">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a6 6 0 1 0 3.7 10.7l4.3 4.3 1.4-1.4-4.3-4.3A6 6 0 0 0 10 4Zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z"/></svg>
+            <input id="clipSearch" placeholder="Поиск по клипам…" autocomplete="off">
+          </div>
+          <select id="clipSort" aria-label="Сортировка">
+            <option value="newest">Сначала новые</option>
+            <option value="score">По баллу</option>
+            <option value="duration">По длительности</option>
+          </select>
+        </div>
+        <div class="toolbar-left">
+          <button class="btn btn-ghost btn-sm" id="refreshClipsBtn">Обновить</button>
+        </div>
+      </div>
+      <div class="gallery" id="clipGrid"></div>
+    </section>
+
+    <section id="tab-profile" class="hidden">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>Профиль стримера</h3>
+            <p class="sub">Используется в обложках клипов и в шапке интерфейса. Сохраняется в output/profile.json.</p>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="refreshProfileBtn">Обновить</button>
+        </div>
+        <div class="profile-grid">
+          <div>
+            <div class="profile-avatar"><img id="profileAvatar" alt="Аватар профиля" src="/api/profile/avatar"></div>
+            <p class="hint" style="color:var(--muted-2);font-size:11px;margin:10px 0 0">PNG 512×512 генерируется автоматически, если файла нет.</p>
+          </div>
+          <div>
+            <div class="field">
+              <label for="profileName">Имя / название канала</label>
+              <input id="profileName" maxlength="120" placeholder="Например, xQc">
+            </div>
+            <div class="field">
+              <label for="profileNick">Ник TikTok</label>
+              <input id="profileNick" maxlength="120" placeholder="@tiktokcliper">
+              <div class="hint">Показывается на обложке в нижней части.</div>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-primary" id="saveProfileBtn">Сохранить профиль</button>
+              <button class="btn btn-ghost" id="reloadProfileBtn">Сбросить изменения</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-system" class="hidden">
+      <div class="panel" style="margin-bottom:16px">
+        <div class="panel-head">
+          <div>
+            <h3>Состояние окружения</h3>
+            <p class="sub">Проверка внешних бинарников, модели Whisper, LLM и каталога вывода.</p>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="refreshHealthBtn">Проверить снова</button>
+        </div>
+        <div class="health-grid" id="healthGrid"></div>
+        <div class="config-grid" id="configGrid"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>Журнал</h3>
+            <p class="sub">Последние строки output/logs/tiktokcliper.log.</p>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="refreshLogsBtn">Обновить</button>
+        </div>
+        <pre class="log-box" id="logBox">Загрузка…</pre>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="modal hidden" id="videoModal">
+  <div class="modal-wrap">
+    <button class="modal-close" id="modalClose" aria-label="Закрыть">×</button>
+    <div class="modal-card">
+      <div class="modal-video"><video id="modalVideo" controls playsinline></video></div>
+      <div class="modal-body">
+        <h3 id="modalTitle">Клип</h3>
+        <p id="modalMeta"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<footer>
+  <div class="wrap footer-inner">
+    <span>TiktokCliper <span id="footerVersion"></span> · C++20 · FFmpeg · whisper.cpp</span>
+    <span>Локальный сервер · <a href="/api/health" style="color:var(--muted)">health</a> · <a href="/api/clips" style="color:var(--muted)">API</a></span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+  const state = {
+    status: null,
+    clips: [],
+    profile: null,
+    health: null,
+    config: null,
+    activeTab: 'clips',
+    search: '',
+    sort: 'newest',
+    lastStatus: '',
+    lastJobId: '',
+    pollTimer: null,
+    elapsedTimer: null,
+    systemTimer: null,
+  };
+
+  function esc(value) {
+    return String(value ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+  }
+
+  function cssUrl(value) {
+    return String(value ?? '').replaceAll('\\', '%5C').replaceAll("'", '%27').replaceAll('"', '%22').replaceAll('(', '%28').replaceAll(')', '%29');
+  }
+
+  function formatBytes(bytes) {
+    const n = Number(bytes) || 0;
+    if (n < 1024) return `${Math.round(n)} Б`;
+    const units = ['КБ', 'МБ', 'ГБ', 'ТБ'];
+    let value = n;
+    let unit = -1;
+    do { value /= 1024; unit++; } while (value >= 1024 && unit < units.length - 1);
+    return `${value >= 100 ? value.toFixed(0) : value.toFixed(1)} ${units[unit]}`;
+  }
+
+  function formatSeconds(total) {
+    const n = Math.max(0, Math.floor(Number(total) || 0));
+    const h = Math.floor(n / 3600);
+    const m = Math.floor((n % 3600) / 60);
+    const s = n % 60;
+    return [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
+  }
+
+  function formatClock(total) {
+    const n = Math.max(0, Math.floor(Number(total) || 0));
+    const h = Math.floor(n / 3600);
+    const m = Math.floor((n % 3600) / 60);
+    const s = n % 60;
+    return h > 0
+      ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+      : `${m}:${String(s).padStart(2, '0')}`;
+  }
+
+  function formatDate(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleString('ru-RU', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function scoreClass(score) {
+    const n = Number(score) || 0;
+    if (n >= 8.5) return 'high';
+    if (n >= 7) return 'mid';
+    return '';
+  }
+
+  function toast(message, type = 'info', timeout = 4200) {
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.innerHTML = `<span class="t-dot"></span><div>${esc(message)}</div>`;
+    $('#toasts').appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(8px)';
+      el.style.transition = 'opacity .2s, transform .2s';
+      setTimeout(() => el.remove(), 220);
+    }, timeout);
+  }
+
+  async function api(path, options = {}) {
+    const init = { ...options };
+    init.headers = { ...(options.headers || {}) };
+    if (options.body && typeof options.body !== 'string') {
+      init.body = JSON.stringify(options.body);
+      init.headers['Content-Type'] = 'application/json';
+    }
+    const res = await fetch(path, init);
+    let data = null;
+    const text = await res.text();
+    if (text) {
+      try { data = JSON.parse(text); } catch { data = { raw: text }; }
+    }
+    if (!res.ok) {
+      throw new Error((data && (data.error || data.message)) || `HTTP ${res.status}`);
+    }
+    return data;
+  }
+
+  /* ---------------- Tabs ---------------- */
+  function setTab(name) {
+    state.activeTab = name;
+    $$('.tab').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === name));
+    $('#tab-clips').classList.toggle('hidden', name !== 'clips');
+    $('#tab-profile').classList.toggle('hidden', name !== 'profile');
+    $('#tab-system').classList.toggle('hidden', name !== 'system');
+    if (name === 'system') {
+      loadHealth();
+      loadConfig();
+      loadLogs();
+    }
+    if (name === 'profile') loadProfile();
+    if (name === 'clips') renderClips();
+    history.replaceState(null, '', name === 'clips' ? location.pathname : `#${name}`);
+  }
+
+  /* ---------------- Status ---------------- */
+  function setStatusPill(kind, text) {
+    const dot = $('#statusDot');
+    dot.className = 'dot ' + kind;
+    $('#statusText').textContent = text;
+  }
+
+  function renderStatus(data) {
+    state.status = data;
+    const job = data.current;
+    const busy = !!data.busy;
+    $('#footerVersion').textContent = data.version || '';
+
+    if (busy) {
+      setStatusPill('live', 'Обработка');
+    } else if (job && job.status === 'failed') {
+      setStatusPill('bad', 'Ошибка');
+    } else if (job && job.status === 'cancelled') {
+      setStatusPill('warn', 'Отменено');
+    } else if (job && job.status === 'completed') {
+      setStatusPill('ok', 'Готово');
+    } else {
+      setStatusPill('ok', 'Онлайн');
+    }
+
+    const card = $('#progressCard');
+    if (!job) {
+      card.classList.add('hidden');
+      return;
+    }
+    card.classList.remove('hidden');
+
+    const percent = Math.max(0, Math.min(100, Number(job.percent) || 0));
+    const running = job.status === 'running';
+    const failed = job.status === 'failed';
+    const cancelled = job.status === 'cancelled';
+    const done = job.status === 'completed';
+
+    $('#progressStage').textContent = job.stage || 'Обработка';
+    $('#progressMessage').textContent = job.message || '';
+    $('#progressPercent').textContent = String(percent);
+    const bar = $('#progressBar');
+    bar.style.width = `${percent}%`;
+    bar.classList.toggle('indeterminate', running && percent <= 0);
+    bar.style.background = failed
+      ? 'linear-gradient(90deg,#ff5c72,#ff8a5c)'
+      : cancelled
+        ? 'linear-gradient(90deg,#ffe14d,#ff9d4d)'
+        : '';
+
+    const icon = $('#progressIcon');
+    icon.classList.toggle('done', done);
+    icon.classList.toggle('error', failed || cancelled);
+
+    $('#progressStatus').textContent = done ? 'готово' : failed ? 'ошибка' : cancelled ? 'отменено' : 'выполняется';
+    const result = job.result || {};
+    const clipsCreated = Number(result.clips_created || 0);
+    $('#progressClips').textContent = clipsCreated > 0 ? String(clipsCreated) : '—';
+
+    $('#progressCancel').classList.toggle('hidden', !running);
+    $('#cancelBtn').classList.toggle('hidden', !running);
+    $('#startBtn').disabled = running;
+    $('#startLabel').textContent = running ? 'Идёт обработка…' : 'Создать клипы';
+
+    const warnings = Array.isArray(job.warnings) ? job.warnings : [];
+    const warningsBox = $('#progressWarnings');
+    if (warnings.length) {
+      warningsBox.classList.remove('hidden');
+      warningsBox.innerHTML = `<b>Предупреждения</b><ul>${warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>`;
+    } else {
+      warningsBox.classList.add('hidden');
+      warningsBox.innerHTML = '';
+    }
+
+    if (job.error) {
+      $('#progressMessage').textContent = job.error;
+    }
+
+    updateElapsed();
+
+    if (state.lastJobId && state.lastJobId === job.id && state.lastStatus === 'running' && !running) {
+      if (done) toast(`Готово! Создано клипов: ${clipsCreated}`, 'ok');
+      if (failed) toast(`Ошибка: ${job.error || job.message || 'задача не выполнена'}`, 'error', 7000);
+      if (cancelled) toast('Задача отменена', 'warn');
+      loadClips();
+    }
+    state.lastJobId = job.id || '';
+    state.lastStatus = job.status || '';
+  }
+
+  function updateElapsed() {
+    const job = state.status && state.status.current;
+    if (!job || !job.started_at) return;
+    const start = new Date(job.started_at).getTime();
+    if (Number.isNaN(start)) return;
+    const end = job.finished_at ? new Date(job.finished_at).getTime() : Date.now();
+    const seconds = Math.max(0, (end - start) / 1000);
+    $('#progressElapsed').textContent = formatSeconds(seconds);
+  }
+
+  async function loadStatus() {
+    try {
+      const data = await api('/api/status');
+      renderStatus(data);
+    } catch (err) {
+      setStatusPill('bad', 'Сервер недоступен');
+      console.error(err);
+    }
+  }
+
+  /* ---------------- Clips ---------------- */
+  function filteredClips() {
+    const query = state.search.trim().toLowerCase();
+    let clips = state.clips.slice();
+    if (query) {
+      clips = clips.filter(clip => {
+        const hay = [
+          clip.title, clip.hook, clip.reason, clip.streamer, clip.game, clip.source_title
+        ].join(' ').toLowerCase();
+        return hay.includes(query);
+      });
+    }
+    if (state.sort === 'score') {
+      clips.sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
+    } else if (state.sort === 'duration') {
+      clips.sort((a, b) => (Number(b.duration) || 0) - (Number(a.duration) || 0));
+    }
+    return clips;
+  }
+
+  function renderStats() {
+    const clips = state.clips;
+    $('#statClips').textContent = String(clips.length);
+    $('#clipTabCount').textContent = String(clips.length);
+    const scores = clips.map(c => Number(c.score) || 0).filter(Boolean);
+    const avg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
+    $('#statAvg').textContent = scores.length ? avg.toFixed(1) : '—';
+    const best = clips.slice().sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0))[0];
+    $('#statBest').textContent = best ? Number(best.score).toFixed(1) : '—';
+    $('#statBestSub').textContent = best ? (best.title || 'лучший клип') : 'пока нет клипов';
+    const total = clips.reduce((sum, clip) => sum + (Number(clip.file_size) || 0), 0);
+    $('#statSize').innerHTML = formatBytes(total).replace(/^(\S+)\s(.+)$/, '$1 <small>$2</small>');
+  }
+
+  function clipCard(clip) {
+    const score = Number(clip.score) || 0;
+    const cover = clip.cover_url ? `style="background-image:url('${cssUrl(clip.cover_url)}')"` : '';
+    const title = clip.title || clip.hook || 'Лучший момент стрима';
+    const reason = clip.reason || 'Момент найден по звуку и динамике.';
+    const streamer = clip.streamer ? (String(clip.streamer).startsWith('@') ? clip.streamer : '@' + clip.streamer) : '@streamer';
+    const when = formatDate(clip.created_at);
+    const duration = formatClock(clip.duration || ((clip.end || 0) - (clip.start || 0)));
+    return `
+      <article class="clip-card" data-id="${esc(clip.id)}">
+        <div class="clip-cover" ${cover}>
+          <span class="score-badge ${scoreClass(score)}">${score.toFixed(1)}</span>
+          <span class="dur-badge">${esc(duration)}</span>
+          <button class="play-btn" data-action="play" title="Смотреть"><span><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7L8 5Z"/></svg></span></button>
+        </div>
+        <div class="clip-body">
+          <h3 class="clip-title">${esc(title)}</h3>
+          <p class="clip-reason">${esc(reason)}</p>
+          <div class="clip-meta"><span>${esc(streamer)}</span><span>${esc(when || formatClock(clip.start))}</span></div>
+          <div class="clip-actions">
+            <button class="act primary" data-action="play">Смотреть</button>
+            <a class="act" href="${esc(clip.download_url || '#')}" download>Скачать</a>
+            <button class="act danger" data-action="delete">Удалить</button>
+          </div>
+        </div>
+      </article>`;
+  }
+
+  function renderClips() {
+    const grid = $('#clipGrid');
+    const clips = filteredClips();
+    renderStats();
+    if (!clips.length) {
+      const hasAny = state.clips.length > 0;
+      grid.innerHTML = `
+        <div class="empty">
+          <div class="empty-icon"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5Zm3 2v10l5-3 5 3V7H7Z"/></svg></div>
+          <h3>${hasAny ? 'Ничего не найдено' : 'Клипов пока нет'}</h3>
+          <p>${hasAny ? 'Попробуйте изменить поисковый запрос.' : 'Вставьте ссылку на VOD выше и нажмите «Создать клипы». Первый клип появится здесь после обработки.'}</p>
+        </div>`;
+      return;
+    }
+    grid.innerHTML = clips.map(clipCard).join('');
+  }
+
+  async function loadClips() {
+    try {
+      const data = await api('/api/clips?limit=500');
+      state.clips = Array.isArray(data.clips) ? data.clips : [];
+      renderClips();
+    } catch (err) {
+      console.error(err);
+      toast('Не удалось загрузить клипы: ' + err.message, 'error');
+    }
+  }
+
+  function findClip(id) {
+    return state.clips.find(clip => String(clip.id) === String(id));
+  }
+
+  function openVideo(id) {
+    const clip = findClip(id);
+    if (!clip) return;
+    if (!clip.video_url) {
+      toast('Видео для этого клипа не найдено', 'error');
+      return;
+    }
+    $('#modalVideo').src = clip.video_url;
+    $('#modalTitle').textContent = clip.title || clip.hook || 'Клип';
+    $('#modalMeta').textContent = [
+      `${Number(clip.score || 0).toFixed(1)} / 10`,
+      clip.streamer ? '@' + String(clip.streamer).replace(/^@/, '') : '',
+      formatClock(clip.duration || 0),
+      clip.reason || ''
+    ].filter(Boolean).join(' · ');
+    $('#videoModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeVideo() {
+    $('#videoModal').classList.add('hidden');
+    const video = $('#modalVideo');
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    document.body.style.overflow = '';
+  }
+
+  async function deleteClip(id) {
+    const clip = findClip(id);
+    if (!clip) return;
+    if (!confirm(`Удалить клип «${clip.title || clip.id}»? Файлы будут удалены с диска.`)) return;
+    try {
+      await api('/api/clips/' + encodeURIComponent(id), { method: 'DELETE' });
+      toast('Клип удалён', 'ok');
+      await loadClips();
+      await loadStatus();
+    } catch (err) {
+      toast('Не удалось удалить: ' + err.message, 'error');
+    }
+  }
+
+  /* ---------------- Profile ---------------- */
+  function renderProfile() {
+    const p = state.profile || {};
+    $('#profileName').value = p.name || '';
+    $('#profileNick').value = p.tiktok_nick || '';
+    const bust = Date.now();
+    $('#profileAvatar').src = `/api/profile/avatar?t=${bust}`;
+    $('#headerAvatar').src = `/api/profile/avatar?t=${bust}`;
+  }
+
+  async function loadProfile() {
+    try {
+      state.profile = await api('/api/profile');
+      renderProfile();
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  async function saveProfile() {
+    const name = $('#profileName').value.trim();
+    const nick = $('#profileNick').value.trim();
+    if (!name) { toast('Укажите имя профиля', 'warn'); return; }
+    const btn = $('#saveProfileBtn');
+    btn.disabled = true;
+    try {
+      state.profile = await api('/api/profile', { method: 'PUT', body: { name, tiktok_nick: nick } });
+      renderProfile();
+      toast('Профиль сохранён', 'ok');
+    } catch (err) {
+      toast('Не удалось сохранить: ' + err.message, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  /* ---------------- Health / config / logs ---------------- */
+  const HEALTH_LABELS = {
+    yt_dlp: 'yt-dlp',
+    ffmpeg: 'FFmpeg',
+    ffprobe: 'FFprobe',
+    whisper: 'Whisper',
+    llm: 'LLM',
+    real_esrgan: 'Real-ESRGAN',
+    output: 'Каталог вывода'
+  };
+
+  function renderHealth() {
+    const grid = $('#healthGrid');
+    const checks = (state.health && state.health.checks) || {};
+    const items = [];
+    for (const [key, value] of Object.entries(checks)) {
+      const ok = !!value.ok;
+      let detail = '';
+      if (key === 'whisper') {
+        detail = value.model_exists
+          ? `${value.model} · ${formatBytes(value.model_size)}${value.built ? '' : ' · сборка без whisper'}`
+          : `модель не найдена: ${value.model}`;
+      } else if (key === 'llm') {
+        detail = `${value.provider}/${value.model}${value.enabled ? '' : ' · выключен'}`;
+      } else if (key === 'real_esrgan') {
+        detail = value.path ? value.path : 'не найден — будет фильтр FFmpeg';
+      } else if (key === 'output') {
+        detail = value.path + (value.error ? ' · ' + value.error : '');
+      } else {
+        detail = value.path || value.configured || '';
+      }
+      items.push(`
+        <div class="health-item">
+          <span class="dot ${ok ? 'ok' : 'bad'}"></span>
+          <div><b>${esc(HEALTH_LABELS[key] || key)}</b><span>${esc(detail)}</span></div>
+        </div>`);
+    }
+    grid.innerHTML = items.join('') || '<div class="health-item"><span class="dot warn"></span><div><b>Нет данных</b><span>Сервер не вернул проверки.</span></div></div>';
+  }
+
+  function renderConfig() {
+    const cfg = state.config;
+    const grid = $('#configGrid');
+    if (!cfg) { grid.innerHTML = ''; return; }
+    const a = cfg.analyzer || {};
+    const c = cfg.compositor || {};
+    const s = cfg.subtitles || {};
+    const cov = cfg.cover || {};
+    const items = [
+      ['Порог балла', a.min_score ?? '—'],
+      ['Окно / шаг', `${a.window_sec ?? '—'} с / ${a.step_sec ?? '—'} с`],
+      ['Макс. клипов', a.max_clips ?? '—'],
+      ['Формат', `${c.width ?? '—'}×${c.height ?? '—'}`],
+      ['Раскладка', c.layout ?? '—'],
+      ['Субтитры', s.enabled ? `вкл · ${s.font_name || ''}` : 'выкл'],
+      ['Обложка', cov.enabled ? `${cov.width || '—'}×${cov.height || '—'}` : 'выкл'],
+      ['Whisper', cfg.whisper && cfg.whisper.enabled ? (cfg.whisper.model_exists ? 'модель есть' : 'нет модели') : 'выкл'],
+    ];
+    grid.innerHTML = items.map(([label, value]) => `
+      <div class="config-item"><span>${esc(label)}</span><b>${esc(value)}</b></div>`).join('');
+  }
+
+  async function loadHealth() {
+    try {
+      state.health = await api('/api/health');
+      renderHealth();
+    } catch (err) {
+      console.error(err);
+      toast('Не удалось проверить окружение: ' + err.message, 'error');
+    }
+  }
+
+  async function loadConfig() {
+    try {
+      state.config = await api('/api/config');
+      renderConfig();
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  async function loadLogs() {
+    try {
+      const data = await api('/api/logs?lines=300');
+      const lines = Array.isArray(data.lines) ? data.lines : [];
+      const box = $('#logBox');
+      box.textContent = lines.length ? lines.join('\n') : 'Журнал пуст.';
+      box.scrollTop = box.scrollHeight;
+    } catch (err) {
+      $('#logBox').textContent = 'Не удалось загрузить журнал: ' + err.message;
+    }
+  }
+
+  /* ---------------- Start / cancel ---------------- */
+  async function startJob() {
+    const url = $('#urlInput').value.trim();
+    if (!url) {
+      toast('Вставьте ссылку на Twitch VOD или YouTube', 'warn');
+      $('#urlInput').focus();
+      return;
+    }
+    const btn = $('#startBtn');
+    btn.disabled = true;
+    $('#startLabel').textContent = 'Запуск…';
+    try {
+      const data = await api('/api/process', { method: 'POST', body: { url } });
+      toast('Задача запущена', 'ok');
+      state.lastJobId = '';
+      state.lastStatus = '';
+      await loadStatus();
+      setTimeout(loadStatus, 600);
+    } catch (err) {
+      toast(err.message, 'error', 7000);
+      btn.disabled = false;
+      $('#startLabel').textContent = 'Создать клипы';
+    }
+  }
+
+  async function cancelJob() {
+    try {
+      await api('/api/cancel', { method: 'POST' });
+      toast('Отмена запрошена', 'warn');
+      await loadStatus();
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  }
+
+  async function pasteFromClipboard() {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) {
+        $('#urlInput').value = text.trim();
+        $('#urlInput').focus();
+      } else {
+        toast('Буфер обмена пуст', 'warn');
+      }
+    } catch {
+      toast('Браузер не разрешил доступ к буферу — вставьте вручную', 'warn');
+    }
+  }
+
+  /* ---------------- Events ---------------- */
+  function bind() {
+    $$('.tab').forEach(btn => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
+    $('#startBtn').addEventListener('click', startJob);
+    $('#cancelBtn').addEventListener('click', cancelJob);
+    $('#progressCancel').addEventListener('click', cancelJob);
+    $('#pasteBtn').addEventListener('click', pasteFromClipboard);
+    $('#urlInput').addEventListener('keydown', event => {
+      if (event.key === 'Enter') startJob();
+    });
+    $$('.chip[data-example]').forEach(chip => chip.addEventListener('click', () => {
+      $('#urlInput').value = chip.dataset.example;
+      $('#urlInput').focus();
+    }));
+
+    $('#clipGrid').addEventListener('click', event => {
+      const card = event.target.closest('.clip-card');
+      if (!card) return;
+      const action = event.target.closest('[data-action]');
+      if (!action) return;
+      const id = card.dataset.id;
+      if (action.dataset.action === 'play') openVideo(id);
+      if (action.dataset.action === 'delete') deleteClip(id);
+    });
+
+    $('#clipSearch').addEventListener('input', event => {
+      state.search = event.target.value;
+      renderClips();
+    });
+    $('#clipSort').addEventListener('change', event => {
+      state.sort = event.target.value;
+      renderClips();
+    });
+    $('#refreshClipsBtn').addEventListener('click', loadClips);
+
+    $('#modalClose').addEventListener('click', closeVideo);
+    $('#videoModal').addEventListener('click', event => {
+      if (event.target === $('#videoModal')) closeVideo();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !$('#videoModal').classList.contains('hidden')) closeVideo();
+    });
+
+    $('#avatarBtn').addEventListener('click', () => setTab('profile'));
+    $('#saveProfileBtn').addEventListener('click', saveProfile);
+    $('#reloadProfileBtn').addEventListener('click', loadProfile);
+    $('#refreshProfileBtn').addEventListener('click', loadProfile);
+
+    $('#refreshHealthBtn').addEventListener('click', loadHealth);
+    $('#refreshLogsBtn').addEventListener('click', loadLogs);
+
+    window.addEventListener('scroll', () => {
+      $('#header').classList.toggle('scrolled', window.scrollY > 8);
+    }, { passive: true });
+  }
+
+  async function init() {
+    bind();
+    const hash = location.hash.replace('#', '');
+    if (['clips', 'profile', 'system'].includes(hash)) setTab(hash);
+    else setTab('clips');
+
+    await Promise.allSettled([loadStatus(), loadClips(), loadProfile(), loadHealth(), loadConfig()]);
+    if (state.activeTab === 'system') loadLogs();
+
+    state.pollTimer = setInterval(loadStatus, 1500);
+    state.elapsedTimer = setInterval(updateElapsed, 1000);
+    state.systemTimer = setInterval(() => {
+      if (state.activeTab === 'system') {
+        loadHealth();
+        loadLogs();
+      }
+    }, 8000);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
