@@ -3,11 +3,12 @@
   "name": "tiktokcliper",
   "version-string": "1.0.0",
   "description": "Twitch/YouTube VOD to vertical TikTok clips with FFmpeg, OpenCV, whisper.cpp and an LLM highlight scorer.",
-  "homepage": "https://github.com/",
+  "homepage": "https://github.com/komoloval26-a11y/ttcliper",
   "dependencies": [
     "ffmpeg",
     {
       "name": "opencv4",
+      "default-features": false,
       "features": [
         "ffmpeg",
         "jpeg",
@@ -16,7 +17,10 @@
     },
     "curl",
     "nlohmann-json",
-    "freetype",
+    {
+      "name": "freetype",
+      "default-features": false
+    },
     "cpp-httplib"
   ]
 }

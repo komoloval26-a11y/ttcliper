@@ -87,7 +87,7 @@ nlohmann::json ClipStore::list() const {
 std::optional<nlohmann::json> ClipStore::get(const std::string& id) const {
     std::lock_guard<std::mutex> lock(mutex_);
     for (const auto& clip : clips_) {
-        if (clip.value("id", "") == id) return clip;
+        if (clip.value("id", "") == id) return nlohmann::json(clip);
     }
     return std::nullopt;
 }

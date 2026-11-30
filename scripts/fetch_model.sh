@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Downloads a whisper.cpp GGML model into models/.
-# Usage: ./scripts/fetch_model.sh [ggml-large-v3.bin] [--force]
+# Usage: ./scripts/fetch_model.sh [ggml-base.bin] [--force]
 set -euo pipefail
 
-MODEL="${1:-ggml-large-v3.bin}"
+MODEL="${1:-ggml-base.bin}"
 FORCE="${2:-}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT_DIR="$ROOT/models"
@@ -40,5 +40,5 @@ fi
 mv -f "$TMP" "$TARGET"
 echo "Saved $TARGET ($((SIZE / 1024 / 1024)) MB)"
 echo
-echo "The default config.json expects models/ggml-large-v3.bin."
-echo "If you downloaded another model, update whisper.model in config.json."
+echo "The default config.json expects models/ggml-base.bin."
+echo "For better quality download ggml-large-v3.bin and update whisper.model."

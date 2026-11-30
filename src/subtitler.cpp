@@ -8,6 +8,7 @@
 
 #include "ffmpeg_util.h"
 #include "logger.h"
+#include "media.h"
 #include "util.h"
 
 namespace tiktokcliper {
@@ -47,7 +48,7 @@ std::string strip_subtitle_markup(std::string text) {
 std::vector<std::string> wrap_words(std::string_view text, int max_chars) {
     std::vector<std::string> lines;
     std::string current;
-    std::istringstream words(std::string(text));
+    std::istringstream words{std::string(text)};
     std::string word;
     const std::size_t limit = static_cast<std::size_t>(std::max(8, max_chars));
     while (words >> word) {

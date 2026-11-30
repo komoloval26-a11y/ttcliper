@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "process.h"
+#include "process_runner.h"
 #include "types.h"
 
 namespace tiktokcliper {

@@ -34,5 +34,6 @@ vcpkg_installed/
 vcpkg-installed/
 
 # local helper scripts (machine-specific)
-build-vcpkg.bat
-build-app.bat
+
+# Release packaging output
+dist/

@@ -7,7 +7,7 @@
 #include <sstream>
 
 #include "logger.h"
-#include "process.h"
+#include "process_runner.h"
 #include "util.h"
 
 namespace tiktokcliper {
@@ -88,6 +88,17 @@ std::string newest_file_with_extension(const std::filesystem::path& dir,
             }
         }
         if (!matches) continue;
+        // Skip yt-dlp split intermediate streams ("name.f395.mp4") and
+        // unfinished partials; only fully merged/whole files count.
+        const std::string stem = entry.path().stem().string();
+        if (stem.size() >= 2 && stem.back() != 'f') {
+            const auto dot_f = stem.rfind(".f");
+            if (dot_f != std::string::npos && dot_f + 2 < stem.size() &&
+                std::all_of(stem.begin() + dot_f + 2, stem.end(),
+                            [](unsigned char c) { return std::isdigit(c); })) {
+                continue;
+            }
+        }
         const auto time = entry.last_write_time(ec);
         if (best.empty() || time > best_time) {
             best = entry.path();
@@ -233,8 +244,12 @@ DownloadResult download(const std::string& url,
         args.push_back("--no-playlist");
     }
     if (config.downloader.write_subs) {
+        // Whisper handles transcription; this only saves sidecar subtitles.
+        // A sidecar subtitle failure (e.g. HTTP 429) must not abort the media
+        // download, so tolerate yt-dlp's non-zero exit if a video was produced.
         args.insert(args.end(), {"--write-subs", "--write-auto-subs",
-                                 "--sub-langs", "ru.*,en.*", "--convert-subs", "srt"});
+                                 "--sub-langs", "ru.*,en.*", "--convert-subs", "srt",
+                                 "--ignore-errors"});
     }
     if (config.downloader.write_chat) {
         args.push_back("--write-comments");
@@ -288,26 +303,40 @@ DownloadResult download(const std::string& url,
         result.error = "скачивание отменено";
         return result;
     }
-    if (!process.ok()) {
-        result.error = "yt-dlp: " + process.output_tail(5000);
-        if (result.error == "yt-dlp: ") result.error = process.error;
-        return result;
-    }
 
+    // Resolve the produced media file first. yt-dlp may exit non-zero for a
+    // non-fatal side issue (e.g. a subtitle 429 or a missing chat file) while
+    // still having written a complete, valid video. Only fail when no usable
+    // video exists.
     std::string path_text = read_first_line(last_path_file);
     if (path_text.empty()) {
         path_text = newest_file_with_extension(
             out_dir, {".mp4", ".mkv", ".webm", ".mov", ".flv", ".m4v"});
     }
-    if (path_text.empty()) {
-        result.error = "yt-dlp завершился, но не создал видеофайл";
+
+    std::filesystem::path video_path;
+    bool have_video = false;
+    if (!path_text.empty()) {
+        video_path = path_from_utf8(path_text);
+        if (!video_path.is_absolute()) video_path = out_dir / video_path;
+        have_video = std::filesystem::is_regular_file(video_path, ec) &&
+                     file_size_safe(video_path) > 0;
+    }
+
+    if (!process.ok() && !have_video) {
+        result.error = "yt-dlp: " + process.output_tail(5000);
+        if (result.error == "yt-dlp: ") result.error = process.error;
         return result;
     }
-    std::filesystem::path video_path = path_from_utf8(path_text);
-    if (!video_path.is_absolute()) video_path = out_dir / video_path;
-    if (!std::filesystem::is_regular_file(video_path, ec) || file_size_safe(video_path) == 0) {
-        result.error = "видеофайл не найден: " + path_to_utf8(video_path);
+    if (!have_video) {
+        result.error = path_text.empty()
+            ? "yt-dlp завершился, но не создал видеофайл"
+            : "видеофайл не найден: " + path_to_utf8(video_path);
         return result;
+    }
+    if (!process.ok()) {
+        LOG_WARN("yt-dlp завершился с ошибкой, но видеофайл создан; продолжаем. ",
+                 "Хвост лога: ", trim(process.output_tail(800)));
     }
 
     result.video_path = video_path;

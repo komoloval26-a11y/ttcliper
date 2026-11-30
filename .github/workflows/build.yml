@@ -1,0 +1,62 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install FFmpeg and yt-dlp
+        run: |
+          choco install ffmpeg yt-dlp -y --no-progress
+
+      - name: Setup vcpkg
+        run: |
+          git clone --depth 1 https://github.com/microsoft/vcpkg C:\vcpkg
+          C:\vcpkg\bootstrap-vcpkg.bat -disableMetrics
+
+      - name: Configure
+        run: >
+          cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+          -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake
+          -DVCPKG_TARGET_TRIPLET=x64-windows
+          -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release -- /m
+
+      - name: Stage
+        shell: pwsh
+        run: |
+          $out = "dist/TiktokCliper"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          Copy-Item "build/Release/TiktokCliper.exe" $out
+          Copy-Item "config.json" $out
+          Copy-Item -Recurse "assets" $out
+          Copy-Item -Recurse "scripts" $out
+          New-Item -ItemType Directory -Force -Path "$out/output","$out/work","$out/cache","$out/models" | Out-Null
+          Get-ChildItem "build/Release" -Filter *.dll | Copy-Item -Destination $out
+          Compress-Archive -Path "$out/*" -DestinationPath "dist/TiktokCliper-windows-x64.zip" -Force
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TiktokCliper-windows-x64
+          path: dist/TiktokCliper-windows-x64.zip
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/TiktokCliper-windows-x64.zip
+          generate_release_notes: true

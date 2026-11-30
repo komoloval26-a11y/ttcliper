@@ -265,7 +265,11 @@ TranscriptionResult WhisperEngine::transcribe(const std::filesystem::path& wav_p
         params.suppress_blank = true;
         params.suppress_nst = true;
         params.language = language.c_str();
-        params.detect_language = (language == "auto");
+        // whisper.cpp v1.7 treats detect_language=true as a detection-only pass:
+        // it returns 0 immediately after guessing the language, producing no
+        // segments. Passing language="auto" already triggers detection and then
+        // continues with transcription, so keep this flag off.
+        params.detect_language = false;
         params.temperature = 0.0f;
         params.temperature_inc = 0.0f;
 

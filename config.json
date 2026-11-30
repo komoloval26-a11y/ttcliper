@@ -24,8 +24,8 @@
     "real_esrgan": "real-esrgan-ncnn-vulkan"
   },
   "downloader": {
-    "format": "bestvideo[height<=1080]+bestaudio/best[height<=1080]/best",
-    "write_subs": true,
+    "format": "bestvideo[vcodec^=avc1][height<=1080]+bestaudio/bestvideo[vcodec!^=av01][height<=1080]+bestaudio/best[height<=1080]/best",
+    "write_subs": false,
     "write_chat": false,
     "cookies_file": "",
     "cookies_from_browser": "",
@@ -64,7 +64,7 @@
   },
   "whisper": {
     "enabled": true,
-    "model": "models/ggml-large-v3.bin",
+    "model": "models/ggml-base.bin",
     "language": "auto",
     "threads": 0,
     "use_gpu": false,

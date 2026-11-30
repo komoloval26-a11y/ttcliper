@@ -127,7 +127,7 @@ set(TIKTOKCLIPER_SOURCES
     src/llm.cpp
     src/media.cpp
     src/pipeline.cpp
-    src/process.cpp
+    src/process_runner.cpp
     src/profile.cpp
     src/subtitler.cpp
     src/task_manager.cpp
@@ -161,6 +161,17 @@ target_link_libraries(TiktokCliper PRIVATE
 
 if(TIKTOKCLIPER_WITH_WHISPER)
     target_link_libraries(TiktokCliper PRIVATE ${WHISPER_TARGET})
+    # whisper.cpp builds shared ggml/whisper DLLs into its own output dir.
+    # Copy them next to the app so a plain double-click works.
+    add_custom_command(TARGET TiktokCliper POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "$<TARGET_FILE_DIR:whisper>/whisper.dll"
+                "$<TARGET_FILE_DIR:whisper>/ggml.dll"
+                "$<TARGET_FILE_DIR:whisper>/ggml-base.dll"
+                "$<TARGET_FILE_DIR:whisper>/ggml-cpu.dll"
+                "$<TARGET_FILE_DIR:TiktokCliper>"
+        COMMAND ${CMAKE_COMMAND} -E echo "Copied whisper runtime DLLs"
+        VERBATIM)
 else()
     target_compile_definitions(TiktokCliper PRIVATE TIKTOKCLIPER_NO_WHISPER)
 endif()

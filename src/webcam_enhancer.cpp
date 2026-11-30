@@ -6,7 +6,8 @@
 
 #include "ffmpeg_util.h"
 #include "logger.h"
-#include "process.h"
+#include "media.h"
+#include "process_runner.h"
 #include "util.h"
 
 namespace tiktokcliper {

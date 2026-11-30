@@ -7,8 +7,7 @@
 #include <vector>
 
 #ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
+// WIN32_LEAN_AND_MEAN and NOMINMAX come from the target compile definitions.
 #include <windows.h>
 #include <shellapi.h>
 #else
@@ -23,7 +22,7 @@
 #include "clip_store.h"
 #include "config.h"
 #include "logger.h"
-#include "process.h"
+#include "process_runner.h"
 #include "profile.h"
 #include "task_manager.h"
 #include "util.h"

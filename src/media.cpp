@@ -350,8 +350,10 @@ bool analyze_audio_stream(const std::filesystem::path& path,
             result = avcodec_send_packet(codec.get(), pkt);
         }
         if (result < 0 && result != AVERROR_EOF) {
+            if (!read_error) {
+                LOG_WARN("Ошибка декодирования аудио: ", ffmpeg_error_string(result));
+            }
             read_error = true;
-            LOG_WARN("Ошибка декодирования аудио: ", ffmpeg_error_string(result));
         } else {
             drain_frames();
         }
@@ -525,6 +527,7 @@ bool analyze_motion_stream(const std::filesystem::path& path,
         }
     };
 
+    bool warned_decode = false;
     auto send_packet = [&](AVPacket* pkt) {
         int result = avcodec_send_packet(codec.get(), pkt);
         if (result == AVERROR(EAGAIN)) {
@@ -532,7 +535,12 @@ bool analyze_motion_stream(const std::filesystem::path& path,
             result = avcodec_send_packet(codec.get(), pkt);
         }
         if (result < 0 && result != AVERROR_EOF) {
-            LOG_WARN("Ошибка декодирования видео: ", ffmpeg_error_string(result));
+            if (!warned_decode) {
+                LOG_WARN("Ошибка декодирования видео: ", ffmpeg_error_string(result),
+                         " (кодек ", avcodec_get_name(codec->codec_id),
+                         "; движение будет оценено как нулевое)");
+                warned_decode = true;
+            }
         } else {
             drain_frames();
         }

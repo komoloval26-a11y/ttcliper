@@ -17,6 +17,7 @@
 #include "cover_gen.h"
 #include "downloader.h"
 #include "logger.h"
+#include "process_runner.h"
 #include "profile.h"
 #include "subtitler.h"
 #include "thread_pool.h"

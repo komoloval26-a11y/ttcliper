@@ -4,7 +4,7 @@
 #   .\scripts\fetch_model.ps1 -Model ggml-medium.bin
 #   .\scripts\fetch_model.ps1 -Model ggml-large-v3.bin -Force
 param(
-    [string]$Model = "ggml-large-v3.bin",
+    [string]$Model = "ggml-base.bin",
     [string]$OutDir = (Join-Path $PSScriptRoot "..\models"),
     [switch]$Force
 )
@@ -39,5 +39,5 @@ Move-Item -Force $temp $target
 $size = (Get-Item $target).Length
 Write-Host "Saved $target ($([math]::Round($size / 1MB, 1)) MB)"
 Write-Host ""
-Write-Host "The default config.json expects models/ggml-large-v3.bin."
-Write-Host "If you downloaded another model, update whisper.model in config.json."
+Write-Host "The default config.json expects models/ggml-base.bin."
+Write-Host "For better quality download ggml-large-v3.bin and update whisper.model."

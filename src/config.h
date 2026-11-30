@@ -45,8 +45,13 @@ struct BinariesConfig {
 };
 
 struct DownloaderConfig {
-    std::string format = "bestvideo[height<=1080]+bestaudio/best[height<=1080]/best";
-    bool write_subs = true;
+    // Prefer H.264/VP9: the bundled FFmpeg has no software AV1 decoder, so an
+    // AV1-only source would yield zero motion signal (audio/LLM still work).
+    std::string format =
+        "bestvideo[vcodec^=avc1][height<=1080]+bestaudio/"
+        "bestvideo[vcodec!^=av01][height<=1080]+bestaudio/"
+        "best[height<=1080]/best";
+    bool write_subs = false;
     bool write_chat = false;
     std::string cookies_file;
     std::string cookies_from_browser;
