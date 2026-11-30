@@ -1,0 +1,219 @@
+name: tiktokcliper
+
+x-security: &security
+  restart: unless-stopped
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
+x-backend-env: &backend-env
+  NODE_ENV: production
+  APP_BASE_URL: ${APP_BASE_URL:-http://localhost}
+  FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost}
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost}
+  DATABASE_URL: postgresql://${POSTGRES_USER:-tiktokcliper}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tiktokcliper}
+  REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+  SESSION_SECRET: ${SESSION_SECRET}
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+  JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+  TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+  GOOGLE_CALLBACK_URL: ${APP_BASE_URL:-http://localhost}/api/auth/google/callback
+  TIKTOK_CLIENT_KEY: ${TIKTOK_CLIENT_KEY}
+  TIKTOK_CLIENT_SECRET: ${TIKTOK_CLIENT_SECRET}
+  TIKTOK_REDIRECT_URI: ${APP_BASE_URL:-http://localhost}/api/social/tiktok/callback
+  YOUTUBE_CLIENT_ID: ${YOUTUBE_CLIENT_ID}
+  YOUTUBE_CLIENT_SECRET: ${YOUTUBE_CLIENT_SECRET}
+  YOUTUBE_REDIRECT_URI: ${APP_BASE_URL:-http://localhost}/api/social/youtube/callback
+  WORKER_QUEUE: tiktokcliper:jobs:render
+  WORKER_RESULT_QUEUE: tiktokcliper:results
+  WORKER_INPUT_DIR: /srv/worker/input
+  WORKER_OUTPUT_DIR: /srv/worker/output
+  PUBLISH_MODE: ${PUBLISH_MODE:-mock}
+  MOCK_TIKTOK: ${MOCK_TIKTOK:-false}
+  MOCK_YOUTUBE: ${MOCK_YOUTUBE:-false}
+  DB_SYNCHRONIZE: ${DB_SYNCHRONIZE:-false}
+  DB_SSL: ${DB_SSL:-false}
+
+services:
+  nginx:
+    build:
+      context: .
+      dockerfile: docker/nginx.Dockerfile
+    image: tiktokcliper-nginx:latest
+    <<: *security
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./docker/nginx/certs:/etc/nginx/certs:ro
+      - media_output:/srv/media/output:ro
+    networks: [public, internal]
+    depends_on:
+      backend: { condition: service_healthy }
+      frontend: { condition: service_started }
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      args:
+        VITE_API_BASE_URL: ${APP_BASE_URL:-http://localhost}/api
+    image: tiktokcliper-frontend:latest
+    <<: *security
+    expose: ["80"]
+    networks: [internal]
+    read_only: true
+    tmpfs: [/tmp, /var/cache/nginx, /var/run]
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    image: tiktokcliper-backend:latest
+    <<: *security
+    expose: ["3000"]
+    environment:
+      <<: *backend-env
+      PORT: 3000
+      HOST: 0.0.0.0
+    volumes:
+      - media_input:/srv/worker/input
+      - media_output:/srv/worker/output:ro
+    networks: [internal]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    read_only: true
+    tmpfs: [/tmp]
+
+  worker-cpp:
+    build:
+      context: .
+      dockerfile: docker/worker-cpp.Dockerfile
+    image: tiktokcliper-worker-cpp:latest
+    <<: *security
+    # No HTTP ports. No external network. No PostgreSQL. No social/JWT/Google secrets.
+    networks: [internal]
+    environment:
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      WORKER_QUEUE: tiktokcliper:jobs:render
+      WORKER_RESULT_QUEUE: tiktokcliper:results
+      WORKER_DEAD_LETTER_QUEUE: tiktokcliper:deadletter
+      WORKER_CONSUMER_GROUP: tiktokcliper-workers
+      WORKER_CONSUMER_NAME: ${WORKER_CONSUMER_NAME:-cpp-worker}
+      WORKER_INPUT_DIR: /srv/worker/input
+      WORKER_OUTPUT_DIR: /srv/worker/output
+      WORKER_TMP_DIR: /tmp/tiktokcliper-worker
+      WORKER_CACHE_DIR: /tmp/tiktokcliper-worker-cache
+      WORKER_MODEL_PATH: /models/ggml-base.bin
+      WORKER_ASSETS_DIR: /worker/assets
+      WORKER_FONTS_DIR: /worker/assets/fonts
+      WORKER_COVER_TEMPLATES_DIR: /worker/assets/cover_templates
+      FFMPEG_BIN: /usr/bin/ffmpeg
+      FFPROBE_BIN: /usr/bin/ffprobe
+      WORKER_LAYOUT: zalipalka
+      WORKER_WEBCAM_POSITION: top
+      WORKER_WIDTH: "1080"
+      WORKER_HEIGHT: "1920"
+      WORKER_GAME_HEIGHT: "1344"
+      WORKER_WEBCAM_HEIGHT: "576"
+      WORKER_FPS: "30"
+      WORKER_ROUNDED_CORNERS: "true"
+      WORKER_WEBCAM_SHADOW: "true"
+      WORKER_SUBTITLES: "true"
+      WORKER_SUBTITLE_FONT_SIZE: "28"
+      WORKER_SUBTITLE_MARGIN_V: "96"
+      WORKER_SUBTITLE_OUTLINE: "3"
+      WORKER_SUBTITLE_ALIGNMENT: "5"
+      # Explicitly NOT setting DATABASE_URL, GOOGLE_*, TIKTOK_*, YOUTUBE_*, JWT_*, SESSION_SECRET
+    volumes:
+      - media_input:/srv/worker/input:ro
+      - media_output:/srv/worker/output
+      - worker_models:/models:ro
+    read_only: true
+    tmpfs: [/tmp:size=1g]
+    depends_on:
+      redis: { condition: service_healthy }
+    # Redis Streams consumer. No HTTP; no DB; no internet; no social/JWT secrets.
+    command: ["TiktokCliperWorker", "consume"]
+
+  scheduler:
+    image: tiktokcliper-backend:latest
+    <<: *security
+    environment:
+      <<: *backend-env
+      PORT: 3001
+      HOST: 127.0.0.1
+      SCHEDULER_ONLY: "true"
+      SCHEDULER_ENABLED: ${SCHEDULER_ENABLED:-true}
+    networks: [internal]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    command: ["node", "dist/scheduler/main.js"]
+    read_only: true
+    tmpfs: [/tmp]
+
+  postgres:
+    image: postgres:16-alpine
+    <<: *security
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-tiktokcliper}
+      POSTGRES_USER: ${POSTGRES_USER:-tiktokcliper}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tiktokcliper} -d ${POSTGRES_DB:-tiktokcliper}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+
+  redis:
+    image: redis:7-alpine
+    <<: *security
+    command: >
+      redis-server
+      --appendonly yes
+      --appendfsync everysec
+      --requirepass ${REDIS_PASSWORD}
+      --maxmemory ${REDIS_MAXMEMORY:-512mb}
+      --maxmemory-policy noeviction
+      --save 900 1
+      --save 300 10
+      --save 60 10000
+    volumes:
+      - redis_data:/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD} ping | grep PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+networks:
+  public:
+  internal:
+    internal: true
+
+volumes:
+  postgres_data:
+  redis_data:
+  media_input:
+  media_output:
+  worker_models:

@@ -1,0 +1,26 @@
+{
+    "$schema":  "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+    "name":  "tiktokcliper-worker-cpp",
+    "version-string":  "1.0.0",
+    "description":  "Isolated C++20 render worker for TiktokCliper SaaS. No HTTP server, no DB, no internet.",
+    "homepage":  "https://github.com/komoloval26-a11y/ttcliper",
+    "dependencies":  [
+                         "ffmpeg",
+                         {
+                             "name":  "opencv4",
+                             "default-features":  false,
+                             "features":  [
+                                              "ffmpeg",
+                                              "jpeg",
+                                              "png"
+                                          ]
+                         },
+                         "curl",
+                         "nlohmann-json",
+                         {
+                             "name":  "freetype",
+                             "default-features":  false
+                         },
+                         "hiredis"
+                     ]
+}

@@ -37,3 +37,21 @@ vcpkg-installed/
 
 # Release packaging output
 dist/
+
+# SaaS monorepo
+node_modules/
+backend/node_modules/
+frontend/node_modules/
+backend/dist/
+frontend/dist/
+worker-cpp/build/
+worker-cpp/build-*/
+worker-cpp/vcpkg_installed/
+worker-cpp/vcpkg-installed/
+.env
+.env.*
+!.env.example
+dist/
+docker/nginx/certs/*
+!docker/nginx/certs/.gitkeep
+.npm/
